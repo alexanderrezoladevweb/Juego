@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Empire Tycoon — Simulador de Vida & Libertad Financiera</title>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --panel: rgba(18, 18, 28, 0.85);
+  --card: rgba(28, 28, 42, 0.9);
+  --border: rgba(255,255,255,0.08);
+  --accent: #a78bfa;
+  --accent2: #38bdf8;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --success: #4ade80;
+  --danger: #f87171;
+  --warning: #facc15;
+  --radius: 16px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse at 20% 20%, rgba(167,139,250,0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(56,189,248,0.06) 0%, transparent 50%);
+}
+/* LAYOUT */
+.app {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+}
+.sidebar {
+  background: var(--panel);
+  backdrop-filter: blur(20px);
+  border-right: 1px solid var(--border);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.logo {
+  font-size: 1.4rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #a78bfa, #38bdf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 20px;
+  letter-spacing: -0.5px;
+}
+.nav-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  padding: 12px 16px;
+  border-radius: 12px;
+  text-align: left;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nav-btn:hover, .nav-btn.active {
+  background: rgba(167,139,250,0.15);
+  color: var(--text);
+}
+.nav-btn.active { border-left: 3px solid var(--accent); }
+.main {
+  padding: 24px;
+  overflow-y: auto;
+  max-height: 100vh;
+}
+.header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.stat-pills {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pill {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  backdrop-filter: blur(10px);
+}
+.pill .val { font-weight: 700; color: var(--accent2); }
+.section { display: none; }
+.section.active { display: block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  transition: transform 0.2s, border-color 0.2s;
+}
+.card:hover { transform: translateY(-2px); border-color: rgba(167,139,250,0.3); }
+.card h3 { font-size: 1.05rem; margin-bottom: 8px; }
+.card p { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
+.btn {
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  color: white;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.9rem;
+}
+.btn:hover { filter: brightness(1.15); transform: scale(1.02); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+.btn-danger { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+.btn-success { background: linear-gradient(135deg, #16a34a, #15803d); }
+.btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+.stock-bar {
+  height: 6px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 3px;
+  margin: 8px 0;
+  overflow: hidden;
+}
+.stock-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+/* PRODUCT COLORS */
+.color-agua { background: #38bdf8; }
+.color-fanta-limon { background: #facc15; }
+.color-fanta-naranja { background: #fb923c; }
+.color-monster { background: #4ade80; }
+.color-zumos { background: #f472b6; }
+.color-bocadillos { background: #d97706; }
+.color-coca { background: #ef4444; }
+/* SMARTPHONE */
+.phone {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 320px;
+  height: 520px;
+  background: #111;
+  border-radius: 28px;
+  border: 3px solid #333;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  z-index: 1000;
+  overflow: hidden;
+  transform: translateY(0);
+  transition: transform 0.3s;
+}
+.phone.collapsed { transform: translateY(calc(100% - 48px)); }
+.phone-header {
+  background: linear-gradient(135deg, #1e1b4b, #312e81);
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+.phone-header span { font-weight: 700; font-size: 0.95rem; }
+.phone-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  background: #0f0f14;
+}
+.msg {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  border-left: 3px solid var(--accent);
+}
+.msg.income { border-left-color: var(--success); }
+.msg.expense { border-left-color: var(--danger); }
+.msg.offer { border-left-color: var(--warning); }
+.msg-time { color: var(--muted); font-size: 0.7rem; margin-top: 4px; }
+/* MODALS */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 28px;
+  max-width: 480px;
+  width: 90%;
+  box-shadow: var(--shadow);
+}
+.modal h2 { margin-bottom: 16px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+input[type="number"], input[type="text"], select {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--text);
+  width: 100%;
+  font-size: 0.95rem;
+  margin-bottom: 10px;
+}
+label { font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.progress-bar {
+  height: 10px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.progress-fill { height: 100%; background: linear-gradient(90deg, #a78bfa, #38bdf8); transition: width 0.4s; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.table th, .table td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); }
+.table th { color: var(--muted); font-weight: 600; }
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.badge-green { background: rgba(74,222,128,0.2); color: #4ade80; }
+.badge-red { background: rgba(248,113,113,0.2); color: #f87171; }
+.badge-yellow { background: rgba(250,204,21,0.2); color: #facc15; }
+.stars { color: #facc15; letter-spacing: 1px; }
+.time-skip-panel {
+  background: linear-gradient(135deg, rgba(167,139,250,0.15), rgba(56,189,248,0.1));
+  border: 1px solid rgba(167,139,250,0.3);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.time-skip-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-100px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 12px 24px;
+  border-radius: 12px;
+  z-index: 3000;
+  transition: transform 0.3s;
+  box-shadow: var(--shadow);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.inventory-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.flex { display: flex; gap: 10px; align-items: center; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.mt-2 { margin-top: 12px; }
+.mb-2 { margin-bottom: 12px; }
+.text-muted { color: var(--muted); font-size: 0.85rem; }
+.text-success { color: var(--success); }
+.text-danger { color: var(--danger); }
+.text-warning { color: var(--warning); }
+.hidden { display: none !important; }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { position: relative; height: auto; flex-direction: row; flex-wrap: wrap; }
+  .phone { width: 280px; height: 440px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">⚡ EMPIRE TYCOON</div>
+    <button class="nav-btn active" data-section="inventario">📦 Inventario</button>
+    <button class="nav-btn" data-section="tienda">🛒 Tienda Mayorista</button>
+    <button class="nav-btn" data-section="mercado">📱 Mercado 2ª Mano</button>
+    <button class="nav-btn" data-section="agencia">💻 Agencia Web</button>
+    <button class="nav-btn" data-section="inmobiliaria">🏠 Inmobiliaria & Coches</button>
+    <button class="nav-btn" data-section="familia">👨‍👩‍👧 Familia / Vida</button>
+    <button class="nav-btn" data-section="banco">🏦 Banco / Tiempo</button>
+    <button class="nav-btn" data-section="casino">🎰 Casino & Trading</button>
+    <div style="margin-top:auto; padding-top:20px; border-top:1px solid var(--border);">
+      <button class="nav-btn" id="btn-save">💾 Guardar</button>
+      <button class="nav-btn" id="btn-reset">🔄 Reiniciar</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="header-bar">
+      <div class="stat-pills">
+        <div class="pill">💰 <span class="val" id="stat-money">1,00 €</span></div>
+        <div class="pill">🎂 <span class="val" id="stat-age">15</span> años</div>
+        <div class="pill">📅 Día <span class="val" id="stat-day">1</span></div>
+        <div class="pill">🕐 <span class="val" id="stat-time">00:00</span></div>
+        <div class="pill">😊 Felicidad <span class="val" id="stat-happiness">50</span>%</div>
+        <div class="pill">❄️ Nevera <span class="val" id="stat-fridge">0/50</span></div>
+      </div>
+    </div>
+
+    <!-- INVENTARIO -->
+    <section id="inventario" class="section active">
+      <h2 style="margin-bottom:16px;">📦 Inventario & Nevera</h2>
+      <div class="card mb-2">
+        <h3>Capacidad de Nevera</h3>
+        <p id="fridge-info">Nevera Pequeña — 50 unidades</p>
+        <div class="stock-bar"><div class="stock-fill color-agua" id="fridge-bar" style="width:0%"></div></div>
+        <div class="flex mt-2" id="fridge-upgrades"></div>
+      </div>
+      <div class="card-grid" id="inventory-grid"></div>
+      <div class="card mt-2">
+        <h3>Vender en la calle / colegio</h3>
+        <p class="text-muted">Selecciona producto y cantidad. Precio de venta fijo según catálogo.</p>
+        <div class="flex" style="flex-wrap:wrap; gap:10px;">
+          <select id="sell-product"></select>
+          <input type="number" id="sell-qty" min="1" value="1" style="width:80px;">
+          <button class="btn" id="btn-sell-street">Vender</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIENDA MAYORISTA -->
+    <section id="tienda" class="section">
+      <h2 style="margin-bottom:16px;">🛒 Tienda Mayorista (Hielos & Bebidas)</h2>
+      <div class="card-grid" id="wholesale-grid"></div>
+    </section>
+
+    <!-- MERCADO 2ª MANO -->
+    <section id="mercado" class="section">
+      <h2 style="margin-bottom:16px;">📱 Mercado Segunda Mano (Electrónica)</h2>
+      <div class="card mb-2">
+        <h3>Comprar stock para reventa</h3>
+        <div class="card-grid" id="electronics-buy-grid"></div>
+      </div>
+      <div class="card mb-2">
+        <h3>Mis anuncios publicados</h3>
+        <div id="my-ads"></div>
+      </div>
+      <div class="card">
+        <h3>Publicar anuncio</h3>
+        <label>Producto</label>
+        <select id="ad-product"></select>
+        <label>Precio de venta (€)</label>
+        <input type="number" id="ad-price" min="1" step="0.01">
+        <button class="btn mt-2" id="btn-publish-ad">Publicar anuncio</button>
+      </div>
+    </section>
+
+    <!-- AGENCIA WEB -->
+    <section id="agencia" class="section">
+      <h2 style="margin-bottom:16px;">💻 Agencia Web & Setup Digital</h2>
+      <div class="card mb-2">
+        <h3>Setup de Oficina</h3>
+        <div class="card-grid" id="setup-grid"></div>
+      </div>
+      <div class="card mb-2">
+        <h3>Presupuestos entrantes</h3>
+        <div id="web-quotes"></div>
+      </div>
+      <div class="card">
+        <h3>Mantenimientos pendientes</h3>
+        <p class="text-muted">Haz clic para realizar el mantenimiento y cobrar. Si no lo haces, pierdes el cliente.</p>
+        <div id="maintenances"></div>
+      </div>
+    </section>
+
+    <!-- INMOBILIARIA & COCHES -->
+    <section id="inmobiliaria" class="section">
+      <h2 style="margin-bottom:16px;">🏠 Inmobiliaria & Automoción</h2>
+      <div class="card mb-2">
+        <h3>Concesionario Segunda Mano</h3>
+        <div class="card-grid" id="cars-grid"></div>
+      </div>
+      <div class="card mb-2">
+        <h3>Mis vehículos</h3>
+        <div id="my-cars"></div>
+      </div>
+      <div class="card mb-2">
+        <h3>Mercado Inmobiliario</h3>
+        <div class="card-grid" id="properties-grid"></div>
+      </div>
+      <div class="card">
+        <h3>Mis propiedades</h3>
+        <div id="my-properties"></div>
+      </div>
+    </section>
+
+    <!-- FAMILIA -->
+    <section id="familia" class="section">
+      <h2 style="margin-bottom:16px;">👨‍👩‍👧 Familia & Vida</h2>
+      <div class="card mb-2">
+        <h3>Felicidad / Karma</h3>
+        <div class="progress-bar"><div class="progress-fill" id="happiness-bar" style="width:50%"></div></div>
+        <p class="text-muted">Acciones positivas con la familia aumentan tu felicidad.</p>
+      </div>
+      <div class="card-grid">
+        <div class="card">
+          <h3>Enviar 5.000 € a tu madre</h3>
+          <p>Ayuda a tu familia.</p>
+          <button class="btn" id="btn-family-money">Enviar</button>
+        </div>
+        <div class="card">
+          <h3>Pagar reforma casa familiar</h3>
+          <p>Coste: 15.000 €</p>
+          <button class="btn" id="btn-family-reform">Pagar reforma</button>
+        </div>
+        <div class="card">
+          <h3>Viaje familiar a Maldivas</h3>
+          <p>Coste: 20.000 €</p>
+          <button class="btn" id="btn-family-trip">Reservar viaje</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BANCO / TIEMPO -->
+    <section id="banco" class="section">
+      <h2 style="margin-bottom:16px;">🏦 Banco & Control de Tiempo</h2>
+      <div class="card mb-2">
+        <h3>Resumen financiero</h3>
+        <p>Saldo actual: <strong id="bank-balance">1,00 €</strong></p>
+        <p>Ingresos pasivos mensuales estimados: <strong id="passive-income">0,00 €</strong></p>
+      </div>
+      <div class="time-skip-panel hidden" id="time-skip-panel">
+        <h3>⏩ Control de Tiempo (Desbloqueado)</h3>
+        <p class="text-muted">Disponible al superar 1.000.000 € y tener activos pasivos.</p>
+        <div class="time-skip-btns">
+          <button class="btn btn-sm" data-skip="1">+1 día</button>
+          <button class="btn btn-sm" data-skip="8">+8 días</button>
+          <button class="btn btn-sm" data-skip="30">+1 mes</button>
+          <button class="btn btn-sm" data-skip="365">+1 año</button>
+          <button class="btn btn-sm" data-skip="1095">+3 años</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Historial reciente</h3>
+        <div id="bank-history" style="max-height:200px; overflow-y:auto;"></div>
+      </div>
+    </section>
+
+    <!-- CASINO & TRADING -->
+    <section id="casino" class="section">
+      <h2 style="margin-bottom:16px;">🎰 Casino & Trading</h2>
+      <div class="card mb-2">
+        <h3>Ruleta</h3>
+        <p>Elige color y apuesta. Rojo/Negro paga x2. Verde (0) paga x14.</p>
+        <div class="flex" style="flex-wrap:wrap;">
+          <input type="number" id="roulette-bet" min="1" value="10" style="width:100px;" placeholder="Apuesta">
+          <button class="btn btn-sm" data-color="red">🔴 Rojo</button>
+          <button class="btn btn-sm" data-color="black">⚫ Negro</button>
+          <button class="btn btn-sm" data-color="green">🟢 Verde</button>
+        </div>
+        <p id="roulette-result" class="mt-2"></p>
+      </div>
+      <div class="card">
+        <h3>Trading de acciones</h3>
+        <p class="text-muted">Simulación simple. Compra y vende. Precio fluctúa cada hora de juego.</p>
+        <div id="stocks-list"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- SMARTPHONE -->
+<div class="phone" id="phone">
+  <div class="phone-header" id="phone-toggle">
+    <span>📱 Móvil</span>
+    <span id="phone-badge" style="background:#ef4444; color:white; border-radius:50%; width:20px; height:20px; display:none; align-items:center; justify-content:center; font-size:0.7rem;">0</span>
+  </div>
+  <div class="phone-body" id="phone-messages"></div>
+</div>
+
+<!-- DAY END MODAL -->
+<div class="modal-overlay" id="day-modal">
+  <div class="modal">
+    <h2>📊 Balance del Día</h2>
+    <p>Ingresos: <span class="text-success" id="day-income">0 €</span></p>
+    <p>Gastos: <span class="text-danger" id="day-expense">0 €</span></p>
+    <p>Beneficio neto: <strong id="day-net">0 €</strong></p>
+    <div class="modal-actions">
+      <button class="btn" id="btn-close-day">Continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- GENERIC MODAL -->
+<div class="modal-overlay" id="generic-modal">
+  <div class="modal">
+    <h2 id="modal-title">Título</h2>
+    <div id="modal-body"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   EMPIRE TYCOON — FULL GAME ENGINE
+   ============================================================ */
+
+const PRODUCTS = {
+  agua: { id: 'agua', name: 'Agua (pack 6)', cost: 1, sell: 1, units: 6, color: 'color-agua', phase: 1 },
+  coca: { id: 'coca', name: 'Coca-Cola (pack 6)', cost: 1, sell: 2.5, units: 6, color: 'color-coca', phase: 1 },
+  fanta_naranja: { id: 'fanta_naranja', name: 'Fanta Naranja (pack 15)', cost: 10, sell: 1.5, units: 15, color: 'color-fanta-naranja', phase: 1 },
+  fanta_limon: { id: 'fanta_limon', name: 'Fanta Limón (pack 15)', cost: 10, sell: 1.5, units: 15, color: 'color-fanta-limon', phase: 1 },
+  monster: { id: 'monster', name: 'Monster (unidad)', cost: 1.5, sell: 3, units: 1, color: 'color-monster', phase: 1 },
+  zumos: { id: 'zumos', name: 'Zumos (pack 6)', cost: 2, sell: 2, units: 6, color: 'color-zumos', phase: 1 },
+  bocadillos: { id: 'bocadillos', name: 'Bocadillos (pack 4)', cost: 5, sell: 3, units: 4, color: 'color-bocadillos', phase: 1 }
+};
+
+const FRIDGES = [
+  { id: 'small', name: 'Nevera Pequeña', capacity: 50, price: 10 },
+  { id: 'medium', name: 'Nevera Mediana', capacity: 100, price: 15 },
+  { id: 'large', name: 'Nevera Grande', capacity: 150, price: 20 },
+  { id: 'xl', name: 'Nevera XL', capacity: 200, price: 25 },
+  { id: 'commercial', name: 'Nevera Comercial', capacity: 650, price: 50 }
+];
+
+const ELECTRONICS = [
+  { id: 'iphone12_64', name: 'iPhone 12 64GB', cost: 280, baseSell: 380, phase: 2 },
+  { id: 'iphone12_128', name: 'iPhone 12 128GB', cost: 320, baseSell: 420, phase: 2 },
+  { id: 'iphone13_128', name: 'iPhone 13 128GB', cost: 420, baseSell: 550, phase: 2 },
+  { id: 'iphone13_256', name: 'iPhone 13 256GB', cost: 480, baseSell: 620, phase: 2 },
+  { id: 'iphone14_128', name: 'iPhone 14 128GB', cost: 550, baseSell: 720, phase: 2 },
+  { id: 'iphone14_256', name: 'iPhone 14 256GB', cost: 620, baseSell: 800, phase: 2 },
+  { id: 'iphone15_128', name: 'iPhone 15 128GB', cost: 700, baseSell: 900, phase: 2 },
+  { id: 'iphone15_256', name: 'iPhone 15 256GB', cost: 780, baseSell: 1000, phase: 2 },
+  { id: 'airpods', name: 'AirPods Pro', cost: 120, baseSell: 180, phase: 2 },
+  { id: 'macbook_air', name: 'MacBook Air M1', cost: 650, baseSell: 850, phase: 2 },
+  { id: 'macbook_pro', name: 'MacBook Pro M2', cost: 1100, baseSell: 1400, phase: 2 }
+];
+
+const SETUP_ITEMS = [
+  { id: 'desk_wood', name: 'Escritorio de madera', cost: 80, boost: 0 },
+  { id: 'chair_ergo', name: 'Silla ergonómica', cost: 150, boost: 0 },
+  { id: 'laptop_basic', name: 'Portátil básico', cost: 400, boost: 1 },
+  { id: 'pc_high', name: 'PC alta gama', cost: 1800, boost: 3 }
+];
+
+const CARS = [
+  { id: 'utilitario', name: 'Utilitario usado', cost: 2500, repairCost: 300, sellMargin: 0.3, phase: 4 },
+  { id: 'berlina', name: 'Berlina seminueva', cost: 8000, repairCost: 600, sellMargin: 0.3, phase: 4 },
+  { id: 'suv', name: 'SUV compacto', cost: 15000, repairCost: 900, sellMargin: 0.28, phase: 4 },
+  { id: 'lambo', name: 'Lamborghini Huracán', cost: 220000, repairCost: 5000, sellMargin: 0.15, phase: 5 },
+  { id: 'ferrari', name: 'Ferrari 488', cost: 280000, repairCost: 6000, sellMargin: 0.15, phase: 5 },
+  { id: 'porsche', name: 'Porsche 911', cost: 160000, repairCost: 4000, sellMargin: 0.18, phase: 5 }
+];
+
+const PROPERTIES = [
+  { id: 'piso_barato', name: 'Piso pequeño', cost: 45000, rent: 350, phase: 5 },
+  { id: 'piso_centro', name: 'Piso céntrico', cost: 120000, rent: 750, phase: 5 },
+  { id: 'casa', name: 'Casa unifamiliar', cost: 280000, rent: 1400, phase: 5 },
+  { id: 'mansion', name: 'Mansión de lujo', cost: 1200000, rent: 4500, phase: 5 }
+];
+
+const STOCKS = [
+  { id: 'tech', name: 'TechCorp', price: 45 },
+  { id: 'energy', name: 'EnergyPlus', price: 28 },
+  { id: 'retail', name: 'RetailMax', price: 62 },
+  { id: 'crypto', name: 'CryptoIndex', price: 15 }
+];
+
+const WEB_CLIENT_TYPES = [
+  { name: 'Autoescuela', min: 350, max: 450 },
+  { name: 'Restaurante', min: 400, max: 600 },
+  { name: 'Gimnasio', min: 500, max: 700 },
+  { name: 'Clínica dental', min: 600, max: 900 },
+  { name: 'Tienda online', min: 800, max: 1200 },
+  { name: 'Abogados', min: 700, max: 1100 }
+];
+
+/* ---------- GAME STATE ---------- */
+let gameState = {
+  money: 1,
+  age: 15,
+  day: 1,
+  hour: 0,
+  minute: 0,
+  happiness: 50,
+  fridgeId: 'small',
+  fridgeCapacity: 50,
+  inventory: {}, // productId -> units
+  electronicsStock: {}, // id -> qty
+  myAds: [], // {id, productId, price, publishedAt}
+  setupOwned: [],
+  webClients: [], // {id, name, monthly, lastPaidDay, pending}
+  carsOwned: [], // {id, name, cost, repaired, sellPrice}
+  propertiesOwned: [], // {id, name, rent, rented}
+  stocksOwned: {}, // id -> shares
+  stockPrices: {},
+  messages: [],
+  dayIncome: 0,
+  dayExpense: 0,
+  history: [],
+  lastSave: Date.now(),
+  unlockedTimeSkip: false,
+  totalSoldStreet: 0
+};
+
+/* ---------- UTILS ---------- */
+function formatMoney(n) {
+  return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function randFloat(min, max) { return Math.random() * (max - min) + min; }
+
+function toast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show';
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function addMessage(text, type = 'info') {
+  const msg = { id: uid(), text, type, time: `${String(gameState.hour).padStart(2,'0')}:${String(gameState.minute).padStart(2,'0')} — Día ${gameState.day}` };
+  gameState.messages.unshift(msg);
+  if (gameState.messages.length > 40) gameState.messages.pop();
+  renderPhone();
+  const badge = document.getElementById('phone-badge');
+  badge.style.display = 'flex';
+  badge.textContent = Math.min(9, gameState.messages.filter(m => !m.read).length || 1);
+}
+
+function addHistory(text, amount) {
+  gameState.history.unshift({ text, amount, day: gameState.day });
+  if (gameState.history.length > 30) gameState.history.pop();
+}
+
+function changeMoney(amount, reason = '') {
+  gameState.money = Math.round((gameState.money + amount) * 100) / 100;
+  if (amount > 0) {
+    gameState.dayIncome += amount;
+    if (reason) addHistory(reason, amount);
+  } else {
+    gameState.dayExpense += Math.abs(amount);
+    if (reason) addHistory(reason, amount);
+  }
+  updateStats();
+  saveGame();
+}
+
+function getFridgeUsed() {
+  return Object.values(gameState.inventory).reduce((a, b) => a + b, 0);
+}
+
+function canBuyProduct(prod, packs = 1) {
+  const units = prod.units * packs;
+  return gameState.money >= prod.cost * packs && getFridgeUsed() + units <= gameState.fridgeCapacity;
+}
+
+function getPhase() {
+  if (gameState.money >= 1000000) return 5;
+  if (gameState.money >= 100000 || gameState.age >= 18) return 4;
+  if (gameState.money >= 15000) return 3;
+  if (gameState.money >= 1000 || gameState.age >= 16) return 2;
+  return 1;
+}
+
+/* ---------- SAVE / LOAD ---------- */
+function saveGame() {
+  gameState.lastSave = Date.now();
+  localStorage.setItem('empireTycoonSave', JSON.stringify(gameState));
+}
+function loadGame() {
+  const raw = localStorage.getItem('empireTycoonSave');
+  if (raw) {
+    try {
+      const data = JSON.parse(raw);
+      gameState = Object.assign(gameState, data);
+      // ensure stock prices
+      STOCKS.forEach(s => {
+        if (!gameState.stockPrices[s.id]) gameState.stockPrices[s.id] = s.price;
+      });
+      toast('Partida cargada');
+    } catch (e) { console.error(e); }
+  } else {
+    // init inventory keys
+    Object.keys(PRODUCTS).forEach(k => gameState.inventory[k] = 0);
+    ELECTRONICS.forEach(e => gameState.electronicsStock[e.id] = 0);
+    STOCKS.forEach(s => {
+      gameState.stockPrices[s.id] = s.price;
+      gameState.stocksOwned[s.id] = 0;
+    });
+  }
+}
+function resetGame() {
+  if (!confirm('¿Seguro que quieres reiniciar toda la partida?')) return;
+  localStorage.removeItem('empireTycoonSave');
+  location.reload();
+}
+
+/* ---------- TIME ENGINE ---------- */
+let tickCounter = 0; // real seconds
+function gameTick() {
+  tickCounter++;
+  // 1 real minute = 1 game hour → every 60 real seconds advance 1 hour
+  // For playability: every 5 real seconds = 1 game hour (faster)
+  if (tickCounter % 5 === 0) {
+    advanceHour();
+  }
+}
+
+function advanceHour() {
+  gameState.hour++;
+  if (gameState.hour >= 24) {
+    gameState.hour = 0;
+    endDay();
+  }
+  // stock price fluctuation
+  STOCKS.forEach(s => {
+    const change = randFloat(-0.04, 0.05);
+    gameState.stockPrices[s.id] = Math.max(1, Math.round(gameState.stockPrices[s.id] * (1 + change) * 100) / 100);
+  });
+  // random marketplace interest
+  if (Math.random() < 0.12 && gameState.myAds.length > 0) {
+    processAdInterest();
+  }
+  // random web quote
+  if (Math.random() < 0.04 && getPhase() >= 3 && gameState.setupOwned.includes('laptop_basic') || gameState.setupOwned.includes('pc_high')) {
+    generateWebQuote();
+  }
+  // maintenance reminders
+  gameState.webClients.forEach(c => {
+    if (c.pending && gameState.day - c.lastPaidDay > 35) {
+      // lose client
+      addMessage(`Has perdido el cliente ${c.name} por no realizar el mantenimiento.`, 'expense');
+      gameState.webClients = gameState.webClients.filter(x => x.id !== c.id);
+    }
+  });
+  updateStats();
+  renderStocks();
+  checkTimeSkipUnlock();
+}
+
+function endDay() {
+  gameState.day++;
+  // passive rents
+  let passive = 0;
+  gameState.propertiesOwned.forEach(p => {
+    if (p.rented) {
+      passive += p.rent;
+      changeMoney(p.rent, `Alquiler ${p.name}`);
+    }
+  });
+  // web maintenance income only if performed (handled separately)
+  // age
+  if (gameState.day % 365 === 0) {
+    gameState.age++;
+    addMessage(`¡Feliz cumpleaños! Ahora tienes ${gameState.age} años.`, 'info');
+  }
+  // show day modal
+  document.getElementById('day-income').textContent = formatMoney(gameState.dayIncome);
+  document.getElementById('day-expense').textContent = formatMoney(gameState.dayExpense);
+  const net = gameState.dayIncome - gameState.dayExpense;
+  document.getElementById('day-net').textContent = formatMoney(net);
+  document.getElementById('day-net').className = net >= 0 ? 'text-success' : 'text-danger';
+  document.getElementById('day-modal').classList.add('show');
+  gameState.dayIncome = 0;
+  gameState.dayExpense = 0;
+  saveGame();
+}
+
+function timeSkip(days) {
+  if (!gameState.unlockedTimeSkip) return;
+  let totalPassive = 0;
+  for (let d = 0; d < days; d++) {
+    gameState.day++;
+    gameState.propertiesOwned.forEach(p => {
+      if (p.rented) totalPassive += p.rent;
+    });
+    // monthly web approx (simplified: assume all maintenances done)
+    gameState.webClients.forEach(c => {
+      if ((gameState.day - c.lastPaidDay) % 30 === 0) {
+        totalPassive += c.monthly;
+        c.lastPaidDay = gameState.day;
+        c.pending = false;
+      }
+    });
+    if (gameState.day % 365 === 0) gameState.age++;
+  }
+  if (totalPassive > 0) {
+    changeMoney(totalPassive, `Time Skip ${days} días — pasivos`);
+    addMessage(`Time Skip: +${formatMoney(totalPassive)} de ingresos pasivos en ${days} días.`, 'income');
+  }
+  toast(`Avanzaste ${days} días`);
+  updateStats();
+  renderAll();
+  saveGame();
+}
+
+function checkTimeSkipUnlock() {
+  const hasPassive = gameState.propertiesOwned.some(p => p.rented) || gameState.webClients.length > 0;
+  if (gameState.money >= 1000000 && hasPassive) {
+    gameState.unlockedTimeSkip = true;
+    document.getElementById('time-skip-panel').classList.remove('hidden');
+  }
+}
+
+/* ---------- RENDERERS ---------- */
+function updateStats() {
+  document.getElementById('stat-money').textContent = formatMoney(gameState.money);
+  document.getElementById('stat-age').textContent = gameState.age;
+  document.getElementById('stat-day').textContent = gameState.day;
+  document.getElementById('stat-time').textContent = `${String(gameState.hour).padStart(2,'0')}:${String(gameState.minute).padStart(2,'0')}`;
+  document.getElementById('stat-happiness').textContent = Math.round(gameState.happiness);
+  const used = getFridgeUsed();
+  document.getElementById('stat-fridge').textContent = `${used}/${gameState.fridgeCapacity}`;
+  document.getElementById('fridge-bar').style.width = `${(used / gameState.fridgeCapacity) * 100}%`;
+  document.getElementById('happiness-bar').style.width = `${gameState.happiness}%`;
+  document.getElementById('bank-balance').textContent = formatMoney(gameState.money);
+  let passive = 0;
+  gameState.propertiesOwned.forEach(p => { if (p.rented) passive += p.rent; });
+  gameState.webClients.forEach(c => passive += c.monthly);
+  document.getElementById('passive-income').textContent = formatMoney(passive);
+}
+
+function renderPhone() {
+  const body = document.getElementById('phone-messages');
+  body.innerHTML = gameState.messages.map(m => `
+    <div class="msg ${m.type}">
+      ${m.text}
+      <div class="msg-time">${m.time}</div>
+    </div>
+  `).join('') || '<p class="text-muted">Sin mensajes</p>';
+}
+
+function renderInventory() {
+  const grid = document.getElementById('inventory-grid');
+  grid.innerHTML = Object.values(PRODUCTS).map(p => {
+    const qty = gameState.inventory[p.id] || 0;
+    return `
+      <div class="card">
+        <h3>${p.name}</h3>
+        <p>Unidades: <strong>${qty}</strong> · Venta: ${formatMoney(p.sell)}/ud</p>
+        <div class="stock-bar"><div class="stock-fill ${p.color}" style="width:${Math.min(100, qty)}%"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  // fridge upgrades
+  const upg = document.getElementById('fridge-upgrades');
+  const currentIdx = FRIDGES.findIndex(f => f.id === gameState.fridgeId);
+  upg.innerHTML = FRIDGES.map((f, i) => {
+    if (i <= currentIdx) return '';
+    return `<button class="btn btn-sm" data-fridge="${f.id}">${f.name} (${formatMoney(f.price)}) — ${f.capacity} uds</button>`;
+  }).join('') || '<span class="text-muted">Máxima capacidad alcanzada</span>';
+
+  document.getElementById('fridge-info').textContent = `${FRIDGES.find(f => f.id === gameState.fridgeId).name} — ${gameState.fridgeCapacity} unidades`;
+
+  // sell select
+  const sel = document.getElementById('sell-product');
+  sel.innerHTML = Object.values(PRODUCTS).map(p => `<option value="${p.id}">${p.name} (${gameState.inventory[p.id] || 0} uds)</option>`).join('');
+}
+
+function renderWholesale() {
+  const grid = document.getElementById('wholesale-grid');
+  grid.innerHTML = Object.values(PRODUCTS).map(p => `
+    <div class="card">
+      <h3>${p.name}</h3>
+      <p>Coste pack: ${formatMoney(p.cost)} · ${p.units} uds · Venta ${formatMoney(p.sell)}/ud</p>
+      <button class="btn btn-sm" data-buy-prod="${p.id}" data-packs="1">Comprar 1 pack</button>
+      <button class="btn btn-sm btn-outline" data-buy-prod="${p.id}" data-packs="5">x5</button>
+    </div>
+  `).join('');
+}
+
+function renderElectronics() {
+  const grid = document.getElementById('electronics-buy-grid');
+  grid.innerHTML = ELECTRONICS.map(e => `
+    <div class="card">
+      <h3>${e.name}</h3>
+      <p>Coste: ${formatMoney(e.cost)} · Stock: ${gameState.electronicsStock[e.id] || 0}</p>
+      <button class="btn btn-sm" data-buy-elec="${e.id}">Comprar</button>
+    </div>
+  `).join('');
+
+  const adSel = document.getElementById('ad-product');
+  adSel.innerHTML = ELECTRONICS.filter(e => (gameState.electronicsStock[e.id] || 0) > 0)
+    .map(e => `<option value="${e.id}">${e.name} (${gameState.electronicsStock[e.id]})</option>`).join('') || '<option value="">Sin stock</option>';
+
+  const ads = document.getElementById('my-ads');
+  ads.innerHTML = gameState.myAds.length ? gameState.myAds.map(a => {
+    const prod = ELECTRONICS.find(e => e.id === a.productId);
+    return `<div class="inventory-item"><span>${prod?.name || a.productId} — ${formatMoney(a.price)}</span>
+      <button class="btn btn-sm btn-danger" data-cancel-ad="${a.id}">Cancelar</button></div>`;
+  }).join('') : '<p class="text-muted">No tienes anuncios activos</p>';
+}
+
+function renderSetup() {
+  const grid = document.getElementById('setup-grid');
+  grid.innerHTML = SETUP_ITEMS.map(s => {
+    const owned = gameState.setupOwned.includes(s.id);
+    return `
+      <div class="card">
+        <h3>${s.name}</h3>
+        <p>${owned ? '<span class="badge badge-green">Comprado</span>' : formatMoney(s.cost)}</p>
+        ${!owned ? `<button class="btn btn-sm" data-buy-setup="${s.id}">Comprar</button>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderWebQuotes() {
+  // quotes are generated dynamically into messages / temporary list
+  // we keep pending quotes in a temporary array on window
+  if (!window.pendingQuotes) window.pendingQuotes = [];
+  const el = document.getElementById('web-quotes');
+  el.innerHTML = window.pendingQuotes.map(q => `
+    <div class="card mb-2">
+      <h3>${q.client} — Presupuesto</h3>
+      <p>Rango sugerido: ${formatMoney(q.min)} – ${formatMoney(q.max)}</p>
+      <label>Tu precio (€)</label>
+      <input type="number" id="quote-price-${q.id}" value="${Math.round((q.min + q.max) / 2)}" min="1">
+      <button class="btn btn-sm mt-2" data-accept-quote="${q.id}">Enviar presupuesto</button>
+    </div>
+  `).join('') || '<p class="text-muted">No hay presupuestos nuevos. Mejora tu setup para recibir más.</p>';
+}
+
+function renderMaintenances() {
+  const el = document.getElementById('maintenances');
+  const pending = gameState.webClients.filter(c => c.pending);
+  el.innerHTML = pending.length ? pending.map(c => `
+    <div class="inventory-item">
+      <span>${c.name} — ${formatMoney(c.monthly)}/mes</span>
+      <button class="btn btn-sm btn-success" data-do-maint="${c.id}">Realizar mantenimiento</button>
+    </div>
+  `).join('') : '<p class="text-muted">Ningún mantenimiento pendiente</p>';
+}
+
+function renderCars() {
+  const phase = getPhase();
+  const grid = document.getElementById('cars-grid');
+  grid.innerHTML = CARS.filter(c => c.phase <= phase).map(c => `
+    <div class="card">
+      <h3>${c.name}</h3>
+      <p>Precio: ${formatMoney(c.cost)} · Reparación ~${formatMoney(c.repairCost)}</p>
+      <button class="btn btn-sm" data-buy-car="${c.id}">Comprar</button>
+    </div>
+  `).join('') || '<p class="text-muted">Desbloquea más capital o edad</p>';
+
+  const my = document.getElementById('my-cars');
+  my.innerHTML = gameState.carsOwned.length ? gameState.carsOwned.map(c => `
+    <div class="inventory-item">
+      <span>${c.name} ${c.repaired ? '✅' : '🔧 necesita reparación'}</span>
+      <div>
+        ${!c.repaired ? `<button class="btn btn-sm" data-repair-car="${c.uid}">Reparar (${formatMoney(c.repairCost)})</button>` : ''}
+        <button class="btn btn-sm btn-success" data-sell-car="${c.uid}">Vender ${formatMoney(c.sellPrice)}</button>
+      </div>
+    </div>
+  `).join('') : '<p class="text-muted">No tienes vehículos</p>';
+}
+
+function renderProperties() {
+  const phase = getPhase();
+  const grid = document.getElementById('properties-grid');
+  grid.innerHTML = PROPERTIES.filter(p => p.phase <= phase).map(p => `
+    <div class="card">
+      <h3>${p.name}</h3>
+      <p>Precio: ${formatMoney(p.cost)} · Renta: ${formatMoney(p.rent)}/mes</p>
+      <button class="btn btn-sm" data-buy-prop="${p.id}">Comprar</button>
+    </div>
+  `).join('') || '<p class="text-muted">Necesitas más capital (Fase 5)</p>';
+
+  const my = document.getElementById('my-properties');
+  my.innerHTML = gameState.propertiesOwned.length ? gameState.propertiesOwned.map(p => `
+    <div class="inventory-item">
+      <span>${p.name} — ${p.rented ? '<span class="badge badge-green">Alquilado</span>' : '<span class="badge badge-yellow">Vacío</span>'}</span>
+      <div>
+        ${!p.rented ? `<button class="btn btn-sm" data-rent-prop="${p.uid}">Poner en alquiler</button>` : `<button class="btn btn-sm btn-outline" data-unrent-prop="${p.uid}">Dejar de alquilar</button>`}
+        <button class="btn btn-sm" data-live-prop="${p.uid}">Mudarme</button>
+      </div>
+    </div>
+  `).join('') : '<p class="text-muted">No tienes propiedades</p>';
+}
+
+function renderStocks() {
+  const el = document.getElementById('stocks-list');
+  el.innerHTML = STOCKS.map(s => {
+    const price = gameState.stockPrices[s.id] || s.price;
+    const owned = gameState.stocksOwned[s.id] || 0;
+    return `
+      <div class="inventory-item">
+        <span>${s.name}: <strong>${formatMoney(price)}</strong> · Posees: ${owned}</span>
+        <div>
+          <button class="btn btn-sm" data-buy-stock="${s.id}">Comprar 1</button>
+          <button class="btn btn-sm btn-outline" data-sell-stock="${s.id}" ${owned < 1 ? 'disabled' : ''}>Vender 1</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderBankHistory() {
+  const el = document.getElementById('bank-history');
+  el.innerHTML = gameState.history.slice(0, 15).map(h => `
+    <div class="inventory-item">
+      <span>Día ${h.day}: ${h.text}</span>
+      <span class="${h.amount >= 0 ? 'text-success' : 'text-danger'}">${h.amount >= 0 ? '+' : ''}${formatMoney(h.amount)}</span>
+    </div>
+  `).join('') || '<p class="text-muted">Sin movimientos</p>';
+}
+
+function renderAll() {
+  renderInventory();
+  renderWholesale();
+  renderElectronics();
+  renderSetup();
+  renderWebQuotes();
+  renderMaintenances();
+  renderCars();
+  renderProperties();
+  renderStocks();
+  renderBankHistory();
+  renderPhone();
+  updateStats();
+  checkTimeSkipUnlock();
+}
+
+/* ---------- ACTIONS ---------- */
+function buyProduct(prodId, packs = 1) {
+  const prod = PRODUCTS[prodId];
+  if (!prod) return;
+  const totalCost = prod.cost * packs;
+  const units = prod.units * packs;
+  if (gameState.money < totalCost) { toast('No tienes suficiente dinero'); return; }
+  if (getFridgeUsed() + units > gameState.fridgeCapacity) { toast('Nevera llena'); return; }
+  changeMoney(-totalCost, `Compra ${prod.name} x${packs}`);
+  gameState.inventory[prodId] = (gameState.inventory[prodId] || 0) + units;
+  toast(`Comprado ${prod.name} x${packs}`);
+  renderInventory();
+  renderWholesale();
+}
+
+function sellStreet() {
+  const prodId = document.getElementById('sell-product').value;
+  const qty = parseInt(document.getElementById('sell-qty').value) || 1;
+  const prod = PRODUCTS[prodId];
+  if (!prod || (gameState.inventory[prodId] || 0) < qty) { toast('Stock insuficiente'); return; }
+  const income = prod.sell * qty;
+  gameState.inventory[prodId] -= qty;
+  changeMoney(income, `Venta calle ${prod.name} x${qty}`);
+  gameState.totalSoldStreet += qty;
+  addMessage(`Vendiste ${qty} ${prod.name} por ${formatMoney(income)}`, 'income');
+  toast(`+${formatMoney(income)}`);
+  renderInventory();
+}
+
+function upgradeFridge(fridgeId) {
+  const f = FRIDGES.find(x => x.id === fridgeId);
+  if (!f || gameState.money < f.price) { toast('Fondos insuficientes'); return; }
+  changeMoney(-f.price, `Upgrade nevera ${f.name}`);
+  gameState.fridgeId = f.id;
+  gameState.fridgeCapacity = f.capacity;
+  toast(`Nevera mejorada a ${f.name}`);
+  renderInventory();
+}
+
+function buyElectronics(id) {
+  const e = ELECTRONICS.find(x => x.id === id);
+  if (!e || gameState.money < e.cost) { toast('Fondos insuficientes'); return; }
+  changeMoney(-e.cost, `Compra ${e.name}`);
+  gameState.electronicsStock[id] = (gameState.electronicsStock[id] || 0) + 1;
+  toast(`Comprado ${e.name}`);
+  renderElectronics();
+}
+
+function publishAd() {
+  const prodId = document.getElementById('ad-product').value;
+  const price = parseFloat(document.getElementById('ad-price').value);
+  if (!prodId || !price || price <= 0) { toast('Datos inválidos'); return; }
+  if ((gameState.electronicsStock[prodId] || 0) < 1) { toast('Sin stock'); return; }
+  gameState.electronicsStock[prodId]--;
+  gameState.myAds.push({ id: uid(), productId: prodId, price, publishedAt: gameState.day });
+  addMessage(`Anuncio publicado: ${ELECTRONICS.find(e => e.id === prodId).name} por ${formatMoney(price)}`, 'offer');
+  toast('Anuncio publicado');
+  renderElectronics();
+}
+
+function processAdInterest() {
+  if (gameState.myAds.length === 0) return;
+  const ad = gameState.myAds[rand(0, gameState.myAds.length - 1)];
+  const stars = rand(0, 5);
+  const prod = ELECTRONICS.find(e => e.id === ad.productId);
+  if (stars <= 1 && Math.random() < 0.15) {
+    // scam
+    gameState.myAds = gameState.myAds.filter(a => a.id !== ad.id);
+    addMessage(`⚠️ Estafa: un comprador de ${stars}★ se llevó tu ${prod.name} sin pagar.`, 'expense');
+    toast('¡Estafa! Perdiste el producto');
+  } else {
+    // success
+    gameState.myAds = gameState.myAds.filter(a => a.id !== ad.id);
+    changeMoney(ad.price, `Venta ${prod.name}`);
+    addMessage(`✅ Vendido ${prod.name} a un comprador ${stars}★ por ${formatMoney(ad.price)}`, 'income');
+    toast(`Vendido por ${formatMoney(ad.price)}`);
+  }
+  renderElectronics();
+}
+
+function buySetup(id) {
+  const s = SETUP_ITEMS.find(x => x.id === id);
+  if (!s || gameState.setupOwned.includes(id) || gameState.money < s.cost) { toast('No disponible'); return; }
+  changeMoney(-s.cost, `Setup ${s.name}`);
+  gameState.setupOwned.push(id);
+  toast(`Adquirido ${s.name}`);
+  renderSetup();
+}
+
+function generateWebQuote() {
+  if (!window.pendingQuotes) window.pendingQuotes = [];
+  if (window.pendingQuotes.length >= 3) return;
+  const type = WEB_CLIENT_TYPES[rand(0, WEB_CLIENT_TYPES.length - 1)];
+  const q = { id: uid(), client: type.name, min: type.min, max: type.max };
+  window.pendingQuotes.push(q);
+  addMessage(`💼 Nuevo presupuesto de ${type.name}: ${formatMoney(type.min)}–${formatMoney(type.max)}`, 'offer');
+  renderWebQuotes();
+}
+
+function acceptQuote(qid) {
+  const q = window.pendingQuotes.find(x => x.id === qid);
+  if (!q) return;
+  const price = parseFloat(document.getElementById(`quote-price-${qid}`).value);
+  if (!price) return;
+  const mid = (q.min + q.max) / 2;
+  const diff = Math.abs(price - mid) / mid;
+  if (diff > 0.25) {
+    addMessage(`${q.client} rechazó tu presupuesto de ${formatMoney(price)} (demasiado alto/bajo).`, 'expense');
+    toast('Presupuesto rechazado');
+  } else {
+    changeMoney(price, `Proyecto web ${q.client}`);
+    const monthly = Math.round(price * 0.08);
+    gameState.webClients.push({
+      id: uid(),
+      name: q.client,
+      monthly,
+      lastPaidDay: gameState.day,
+      pending: true
+    });
+    addMessage(`✅ ${q.client} aceptó. Cobras ${formatMoney(price)}. Mantenimiento mensual: ${formatMoney(monthly)}`, 'income');
+    toast(`Proyecto cerrado +${formatMoney(price)}`);
+  }
+  window.pendingQuotes = window.pendingQuotes.filter(x => x.id !== qid);
+  renderWebQuotes();
+  renderMaintenances();
+}
+
+function doMaintenance(cid) {
+  const c = gameState.webClients.find(x => x.id === cid);
+  if (!c || !c.pending) return;
+  changeMoney(c.monthly, `Mantenimiento ${c.name}`);
+  c.pending = false;
+  c.lastPaidDay = gameState.day;
+  // next month pending
+  setTimeout(() => {
+    const still = gameState.webClients.find(x => x.id === cid);
+    if (still) still.pending = true;
+    renderMaintenances();
+  }, 100); // will be re-checked by day
+  addMessage(`Mantenimiento de ${c.name} completado. +${formatMoney(c.monthly)}`, 'income');
+  toast(`+${formatMoney(c.monthly)}`);
+  renderMaintenances();
+}
+
+// force monthly pending
+function checkMonthlyMaintenances() {
+  gameState.webClients.forEach(c => {
+    if (gameState.day - c.lastPaidDay >= 30) c.pending = true;
+  });
+  renderMaintenances();
+}
+
+function buyCar(id) {
+  const c = CARS.find(x => x.id === id);
+  if (!c || gameState.money < c.cost) { toast('Fondos insuficientes'); return; }
+  changeMoney(-c.cost, `Compra vehículo ${c.name}`);
+  const sellPrice = Math.round(c.cost * (1 + c.sellMargin));
+  gameState.carsOwned.push({
+    uid: uid(),
+    id: c.id,
+    name: c.name,
+    cost: c.cost,
+    repairCost: c.repairCost,
+    repaired: false,
+    sellPrice
+  });
+  toast(`Comprado ${c.name}`);
+  renderCars();
+}
+
+function repairCar(uid) {
+  const c = gameState.carsOwned.find(x => x.uid === uid);
+  if (!c || c.repaired || gameState.money < c.repairCost) { toast('No se puede'); return; }
+  changeMoney(-c.repairCost, `Reparación ${c.name}`);
+  c.repaired = true;
+  c.sellPrice = Math.round(c.sellPrice * 1.15);
+  toast('Vehículo reparado');
+  renderCars();
+}
+
+function sellCar(uid) {
+  const c = gameState.carsOwned.find(x => x.uid === uid);
+  if (!c) return;
+  changeMoney(c.sellPrice, `Venta ${c.name}`);
+  gameState.carsOwned = gameState.carsOwned.filter(x => x.uid !== uid);
+  addMessage(`Vendiste ${c.name} por ${formatMoney(c.sellPrice)}`, 'income');
+  toast(`+${formatMoney(c.sellPrice)}`);
+  renderCars();
+}
+
+function buyProperty(id) {
+  const p = PROPERTIES.find(x => x.id === id);
+  if (!p || gameState.money < p.cost) { toast('Fondos insuficientes'); return; }
+  changeMoney(-p.cost, `Compra ${p.name}`);
+  gameState.propertiesOwned.push({
+    uid: uid(),
+    id: p.id,
+    name: p.name,
+    rent: p.rent,
+    rented: false
+  });
+  toast(`Comprada ${p.name}`);
+  renderProperties();
+  checkTimeSkipUnlock();
+}
+
+function rentProperty(uid) {
+  const p = gameState.propertiesOwned.find(x => x.uid === uid);
+  if (!p) return;
+  p.rented = true;
+  toast('Propiedad en alquiler');
+  renderProperties();
+  checkTimeSkipUnlock();
+}
+function unrentProperty(uid) {
+  const p = gameState.propertiesOwned.find(x => x.uid === uid);
+  if (!p) return;
+  p.rented = false;
+  renderProperties();
+}
+function liveProperty(uid) {
+  toast('Te has mudado. ¡Disfruta tu nuevo hogar!');
+  gameState.happiness = clamp(gameState.happiness + 5, 0, 100);
+  updateStats();
+}
+
+function familyAction(type) {
+  if (type === 'money') {
+    if (gameState.money < 5000) { toast('Fondos insuficientes'); return; }
+    changeMoney(-5000, 'Ayuda a madre');
+    gameState.happiness = clamp(gameState.happiness + 8, 0, 100);
+    addMessage('Tu madre te envía un mensaje de agradecimiento ❤️', 'income');
+  } else if (type === 'reform') {
+    if (gameState.money < 15000) { toast('Fondos insuficientes'); return; }
+    changeMoney(-15000, 'Reforma casa familiar');
+    gameState.happiness = clamp(gameState.happiness + 12, 0, 100);
+    addMessage('La familia está feliz con la reforma de la casa.', 'income');
+  } else if (type === 'trip') {
+    if (gameState.money < 20000) { toast('Fondos insuficientes'); return; }
+    changeMoney(-20000, 'Viaje Maldivas');
+    gameState.happiness = clamp(gameState.happiness + 20, 0, 100);
+    addMessage('¡Viaje a Maldivas inolvidable! La familia te lo agradece.', 'income');
+  }
+  updateStats();
+  toast('Acción familiar realizada');
+}
+
+function playRoulette(color) {
+  const bet = parseFloat(document.getElementById('roulette-bet').value) || 0;
+  if (bet <= 0 || gameState.money < bet) { toast('Apuesta inválida'); return; }
+  changeMoney(-bet, 'Apuesta ruleta');
+  const roll = rand(0, 36);
+  let win = 0;
+  let resultText = `Salió ${roll}. `;
+  if (roll === 0) {
+    if (color === 'green') { win = bet * 14; resultText += '¡Verde! x14'; }
+    else resultText += 'Perdiste.';
+  } else {
+    const isRed = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].includes(roll);
+    if ((color === 'red' && isRed) || (color === 'black' && !isRed)) {
+      win = bet * 2;
+      resultText += '¡Ganaste x2!';
+    } else resultText += 'Perdiste.';
+  }
+  if (win > 0) changeMoney(win, 'Premio ruleta');
+  document.getElementById('roulette-result').textContent = resultText + (win ? ` +${formatMoney(win)}` : '');
+  document.getElementById('roulette-result').className = win ? 'mt-2 text-success' : 'mt-2 text-danger';
+}
+
+function buyStock(id) {
+  const price = gameState.stockPrices[id];
+  if (gameState.money < price) { toast('Fondos insuficientes'); return; }
+  changeMoney(-price, `Compra acción ${id}`);
+  gameState.stocksOwned[id] = (gameState.stocksOwned[id] || 0) + 1;
+  renderStocks();
+}
+function sellStock(id) {
+  if ((gameState.stocksOwned[id] || 0) < 1) return;
+  const price = gameState.stockPrices[id];
+  changeMoney(price, `Venta acción ${id}`);
+  gameState.stocksOwned[id]--;
+  renderStocks();
+}
+
+/* ---------- EVENT LISTENERS ---------- */
+document.querySelectorAll('.nav-btn[data-section]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(btn.dataset.section).classList.add('active');
+  });
+});
+
+document.getElementById('phone-toggle').addEventListener('click', () => {
+  document.getElementById('phone').classList.toggle('collapsed');
+  document.getElementById('phone-badge').style.display = 'none';
+  gameState.messages.forEach(m => m.read = true);
+});
+
+document.getElementById('btn-close-day').addEventListener('click', () => {
+  document.getElementById('day-modal').classList.remove('show');
+  checkMonthlyMaintenances();
+});
+
+document.getElementById('btn-save').addEventListener('click', () => { saveGame(); toast('Partida guardada'); });
+document.getElementById('btn-reset').addEventListener('click', resetGame);
+
+document.getElementById('btn-sell-street').addEventListener('click', sellStreet);
+document.getElementById('btn-publish-ad').addEventListener('click', publishAd);
+document.getElementById('btn-family-money').addEventListener('click', () => familyAction('money'));
+document.getElementById('btn-family-reform').addEventListener('click', () => familyAction('reform'));
+document.getElementById('btn-family-trip').addEventListener('click', () => familyAction('trip'));
+
+document.querySelectorAll('[data-skip]').forEach(btn => {
+  btn.addEventListener('click', () => timeSkip(parseInt(btn.dataset.skip)));
+});
+
+document.querySelectorAll('[data-color]').forEach(btn => {
+  btn.addEventListener('click', () => playRoulette(btn.dataset.color));
+});
+
+// delegated clicks
+document.body.addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.buyProd) buyProduct(t.dataset.buyProd, parseInt(t.dataset.packs) || 1);
+  if (t.dataset.fridge) upgradeFridge(t.dataset.fridge);
+  if (t.dataset.buyElec) buyElectronics(t.dataset.buyElec);
+  if (t.dataset.cancelAd) {
+    const ad = gameState.myAds.find(a => a.id === t.dataset.cancelAd);
+    if (ad) {
+      gameState.electronicsStock[ad.productId] = (gameState.electronicsStock[ad.productId] || 0) + 1;
+      gameState.myAds = gameState.myAds.filter(a => a.id !== t.dataset.cancelAd);
+      renderElectronics();
+    }
+  }
+  if (t.dataset.buySetup) buySetup(t.dataset.buySetup);
+  if (t.dataset.acceptQuote) acceptQuote(t.dataset.acceptQuote);
+  if (t.dataset.doMaint) doMaintenance(t.dataset.doMaint);
+  if (t.dataset.buyCar) buyCar(t.dataset.buyCar);
+  if (t.dataset.repairCar) repairCar(t.dataset.repairCar);
+  if (t.dataset.sellCar) sellCar(t.dataset.sellCar);
+  if (t.dataset.buyProp) buyProperty(t.dataset.buyProp);
+  if (t.dataset.rentProp) rentProperty(t.dataset.rentProp);
+  if (t.dataset.unrentProp) unrentProperty(t.dataset.unrentProp);
+  if (t.dataset.liveProp) liveProperty(t.dataset.liveProp);
+  if (t.dataset.buyStock) buyStock(t.dataset.buyStock);
+  if (t.dataset.sellStock) sellStock(t.dataset.sellStock);
+});
+
+/* ---------- INIT ---------- */
+loadGame();
+// ensure keys
+Object.keys(PRODUCTS).forEach(k => { if (gameState.inventory[k] === undefined) gameState.inventory[k] = 0; });
+ELECTRONICS.forEach(e => { if (gameState.electronicsStock[e.id] === undefined) gameState.electronicsStock[e.id] = 0; });
+STOCKS.forEach(s => {
+  if (gameState.stockPrices[s.id] === undefined) gameState.stockPrices[s.id] = s.price;
+  if (gameState.stocksOwned[s.id] === undefined) gameState.stocksOwned[s.id] = 0;
+});
+
+renderAll();
+setInterval(gameTick, 1000); // 1 real second tick
+setInterval(saveGame, 30000); // autosave every 30s
+
+// initial message
+if (gameState.messages.length === 0) {
+  addMessage('Bienvenido a Empire Tycoon. Tienes 15 años y 1 €. ¡Empieza comprando hielos y vendiendo en el colegio!', 'info');
+}
+</script>
+</body>
+</html>
